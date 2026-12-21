@@ -1,0 +1,32 @@
+{
+  "programs": {
+    "ACCTBAL": {
+      "description": "Look up an account's holder name, current balance, and status by account ID.",
+      "classification_override": null,
+      "input_fields": ["ACCT-ID"],
+      "output_fields": [
+        "ACCT-ID",
+        "ACCT-HOLDER-NAME",
+        "ACCT-BALANCE",
+        "ACCT-STATUS",
+        "ACCT-RETURN-CODE"
+      ],
+      "return_code_field": "ACCT-RETURN-CODE"
+    },
+    "FUNDXFER": {
+      "description": "Transfer funds between two active accounts after validating sufficient balance.",
+      "classification_override": null,
+      "input_fields": ["SRC-ACCT-ID", "DST-ACCT-ID", "XFER-AMOUNT"],
+      "output_fields": [
+        "SRC-ACCT-ID",
+        "DST-ACCT-ID",
+        "XFER-AMOUNT",
+        "SRC-NEW-BALANCE",
+        "DST-NEW-BALANCE",
+        "XFER-RETURN-CODE",
+        "XFER-MESSAGE"
+      ],
+      "return_code_field": "XFER-RETURN-CODE"
+    }
+  }
+}

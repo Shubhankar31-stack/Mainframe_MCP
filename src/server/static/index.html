@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MainframeMCP — HITL Governance Dashboard</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --surface: #161b22;
+      --border: #2b313a;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --warn: #d29922;
+      --danger: #f85149;
+      --info: #58a6ff;
+      --mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #0d1117;
+      color: var(--muted);
+    }
+    .badge.ok { color: var(--accent); border-color: #238636; }
+    .badge.warn { color: var(--warn); border-color: #9e6a03; }
+    .badge.err { color: var(--danger); border-color: #b62324; }
+    .badge.info { color: var(--info); border-color: #1f6feb; }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      gap: 20px;
+    }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-head h2 { margin: 0; font-size: 0.95rem; }
+    .section-body { padding: 16px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    form {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    form h3 { margin: 0 0 4px; font-size: 0.9rem; }
+    label { font-size: 0.78rem; color: var(--muted); display: grid; gap: 4px; }
+    input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #21262d;
+    }
+    button:hover { background: #30363d; }
+    button.approve { background: #238636; border-color: #2ea043; }
+    button.approve:hover { background: #2ea043; }
+    button.reject { background: #8e1e20; border-color: #f85149; }
+    button.reject:hover { background: #b62324; }
+    pre {
+      margin: 8px 0 0;
+      padding: 10px;
+      background: #0a0d12;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      color: #c9d1d9;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
+    td.mono { font-family: var(--mono); font-size: 0.75rem; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .empty { color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
+    .scroll-x { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MainframeMCP — Legacy COBOL Governance Console</h1>
+    <div class="badges" id="status-badges">
+      <span class="badge">Loading…</span>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="section-head">
+        <h2>Interactive Program Console</h2>
+        <span class="badge info">MCP endpoint: /mcp</span>
+      </div>
+      <div class="section-body grid-2">
+        <form id="acctbal-form">
+          <h3>ACCTBAL <span class="badge ok">READ</span></h3>
+          <label>Account ID (PIC X(10))
+            <input name="ACCT-ID" value="10234" required maxlength="10" />
+          </label>
+          <button type="submit">Query Balance</button>
+          <pre id="acctbal-out" hidden></pre>
+        </form>
+        <form id="fundxfer-form">
+          <h3>FUNDXFER <span class="badge warn">WRITE (HITL)</span></h3>
+          <label>Source Account ID
+            <input name="SRC-ACCT-ID" value="10234" required maxlength="10" />
+          </label>
+          <label>Destination Account ID
+            <input name="DST-ACCT-ID" value="10999" required maxlength="10" />
+          </label>
+          <label>Amount (PIC S9(9)V99)
+            <input name="XFER-AMOUNT" value="500.00" required />
+          </label>
+          <button type="submit">Submit Transfer Request</button>
+          <pre id="fundxfer-out" hidden></pre>
+        </form>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>Pending Write Approvals</h2>
+        <button id="refresh-btn" type="button">Refresh</button>
+      </div>
+      <div class="section-body scroll-x" id="approvals-container">
+        <div class="empty">Loading approvals…</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>Immutable Audit Log (Append-Only)</h2>
+        <span class="badge" id="chain-badge">Chain: checking…</span>
+      </div>
+      <div class="section-body scroll-x" id="audit-container">
+        <div class="empty">Loading audit logs…</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    async function fetchJson(url, opts) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+      return data;
+    }
+
+    async function refreshHealth() {
+      const h = await fetchJson("/health");
+      const modeCls = h.execution_mode === "cobol" ? "ok" : "warn";
+      document.getElementById("status-badges").innerHTML = `
+        <span class="badge ${modeCls}">Mode: ${esc(h.execution_mode.toUpperCase())}</span>
+        <span class="badge ${h.cobc_available ? "ok" : "warn"}">cobc: ${h.cobc_available ? "installed" : "missing"}</span>
+        <span class="badge info">Programs: ${esc(h.programs.join(", "))}</span>
+        <span class="badge ${h.pending_approvals > 0 ? "warn" : "ok"}">Pending: ${h.pending_approvals}</span>
+      `;
+    }
+
+    async function decide(id, action) {
+      const note = prompt(`${action === "approve" ? "Approval" : "Rejection"} note (optional):`, "") ?? "";
+      try {
+        await fetchJson(`/approvals/${encodeURIComponent(id)}/${action}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decided_by: "dashboard-operator", note }),
+        });
+      } catch (e) {
+        alert(`Action failed: ${e.message}`);
+      }
+      await refreshAll();
+    }
+
+    async function refreshApprovals() {
+      const data = await fetchJson("/approvals");
+      const rows = data.approvals || [];
+      const el = document.getElementById("approvals-container");
+      if (!rows.length) {
+        el.innerHTML = '<div class="empty">No approval records yet.</div>';
+        return;
+      }
+      el.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th><th>Approval ID</th><th>Tool</th><th>Inputs</th><th>Result / RC</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r) => {
+              const cls = r.status === "PENDING_APPROVAL" ? "warn" : (r.status === "EXECUTED" ? "ok" : "err");
+              return `
+                <tr>
+                  <td><span class="badge ${cls}">${esc(r.status)}</span></td>
+                  <td class="mono">${esc(r.approval_id.slice(0, 8))}…</td>
+                  <td class="mono">${esc(r.tool_name)}</td>
+                  <td class="mono">${esc(JSON.stringify(r.inputs))}</td>
+                  <td class="mono">${r.outputs ? `RC=${esc(r.return_code)} ${esc(JSON.stringify(r.outputs))}` : (r.error_message ? esc(r.error_message) : "—")}</td>
+                  <td>
+                    ${r.status === "PENDING_APPROVAL" ? `
+                      <div class="actions">
+                        <button class="approve" onclick="decide('${esc(r.approval_id)}', 'approve')">Approve</button>
+                        <button class="reject" onclick="decide('${esc(r.approval_id)}', 'reject')">Reject</button>
+                      </div>
+                    ` : `<span class="badge">${esc(r.decided_by || "—")}</span>`}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function refreshAudit() {
+      const [logsData, chain] = await Promise.all([
+        fetchJson("/audit-logs?limit=30"),
+        fetchJson("/audit-logs/verify"),
+      ]);
+      const badge = document.getElementById("chain-badge");
+      badge.className = `badge ${chain.valid ? "ok" : "err"}`;
+      badge.textContent = chain.valid
+        ? `Chain verified (${chain.entries_checked} entries)`
+        : `Chain BROKEN at #${chain.broken_at_id}`;
+
+      const rows = logsData.audit_logs || [];
+      const el = document.getElementById("audit-container");
+      if (!rows.length) {
+        el.innerHTML = '<div class="empty">No audit events yet.</div>';
+        return;
+      }
+      el.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Timestamp</th><th>Event</th><th>Tool</th><th>Mode</th><th>RC</th><th>Actor</th><th>Inputs</th><th>Outputs / Error</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr>
+                <td class="mono">${r.id}</td>
+                <td class="mono">${esc(r.timestamp.replace("T", " ").slice(0, 19))}Z</td>
+                <td class="mono">${esc(r.event_type)}</td>
+                <td class="mono">${esc(r.tool_name)}</td>
+                <td class="mono">${esc(r.execution_mode || "—")}</td>
+                <td class="mono">${esc(r.return_code || "—")}</td>
+                <td class="mono">${esc(r.actor)}</td>
+                <td class="mono">${esc(JSON.stringify(r.inputs))}</td>
+                <td class="mono">${r.outputs ? esc(JSON.stringify(r.outputs)) : esc(r.error_message || r.approval_status)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function refreshAll() {
+      try {
+        await Promise.all([refreshHealth(), refreshApprovals(), refreshAudit()]);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function wireForm(formId, outId, toolName) {
+      document.getElementById(formId).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const body = Object.fromEntries(fd.entries());
+        const out = document.getElementById(outId);
+        out.hidden = false;
+        try {
+          const data = await fetchJson(`/api/programs/${toolName}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          out.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+          out.textContent = `ERROR: ${err.message}`;
+        }
+        await refreshAll();
+      });
+    }
+
+    wireForm("acctbal-form", "acctbal-out", "ACCTBAL");
+    wireForm("fundxfer-form", "fundxfer-out", "FUNDXFER");
+    document.getElementById("refresh-btn").addEventListener("click", refreshAll);
+
+    refreshAll();
+    setInterval(refreshAll, 5000);
+  </script>
+</body>
+</html>
